@@ -43,7 +43,22 @@ Default mission: 1 lap = 60 s → 6.67 m/s ground speed, 5 m altitude.
 - User in `sudo` group
 - Internet access for cloning
 
-## 3. Install ROS 2 Humble
+## 3. Get this workspace onto your computer (first time only)
+
+This workspace lives inside the bigger **track-pacer-drone** repository, under
+`software/`. The rest of this document (and both PDF manuals) expect it at
+`~/track_pacer_ws`. Put it there once with three commands:
+
+```bash
+cd ~
+git clone https://github.com/aungkoswe/track-pacer-drone.git
+mv track-pacer-drone/software/track_pacer_ws ~/track_pacer_ws
+```
+
+(Or download the ZIP from the GitHub page - green **Code** button - extract it,
+and move `track-pacer-drone-main/software/track_pacer_ws` the same way.)
+
+## 4. Install ROS 2 Humble
 
 ```bash
 sudo apt install software-properties-common curl -y
@@ -60,7 +75,7 @@ source ~/.bashrc
 
 Verify: `ros2 --help` prints usage.
 
-## 4. Install PX4 v1.14 toolchain + Gazebo Classic
+## 5. Install PX4 v1.14 toolchain + Gazebo Classic
 
 > PX4 **v1.14.0** is pinned: `px4_msgs` on `release/1.14` matches the message
 > definitions exactly. Mixing versions causes silent incompatibilities.
@@ -85,7 +100,7 @@ make px4_sitl gazebo
 You should see the x500 quad on the ground and the `pxh>` shell. Type
 `shutdown` or press CTRL-C to exit.
 
-## 5. Install the Micro-XRCE-DDS-Agent
+## 6. Install the Micro-XRCE-DDS-Agent
 
 ```bash
 cd ~/track_pacer_ws
@@ -95,20 +110,21 @@ cd ~/track_pacer_ws
 (Or manually: clone `eProsima/Micro-XRCE-DDS-Agent`, `cmake .. && make &&
 sudo make install`.) Verify: `MicroXRCEAgent udp4 -p 8888` starts and waits.
 
-## 6. Build this workspace
+## 7. Build this workspace
 
 This repository **is** a colcon workspace:
 
 ```bash
-cd ~/track_pacer_ws/src
-git clone -b release/1.14 https://github.com/PX4/px4_msgs.git
 cd ~/track_pacer_ws
+# The px4_msgs message package is ALREADY INCLUDED in src/px4_msgs -
+# no need to clone it. Only if that folder is missing, run:
+#   git clone -b release/1.14 https://github.com/PX4/px4_msgs.git src/px4_msgs
 rosdep install --from-paths src --ignore-src -r -y   # apt deps (px4_msgs builds from source)
 colcon build --symlink-install
 source install/setup.bash        # add to ~/.bashrc too
 ```
 
-## 7. Add the visual track oval (optional, recommended for demos)
+## 8. Add the visual track oval (optional, recommended for demos)
 
 ```bash
 python3 scripts/gen_track_model.py ~/PX4-Autopilot --patch-empty-world
@@ -120,7 +136,7 @@ now draws the red 400 m oval with a white lane-1 line. If you prefer not to
 patch `empty.world`, omit the flag and run `make px4_sitl gazebo_track`
 (works on builds that auto-generate world targets; otherwise use the patch).
 
-## 8. One-time SITL configuration
+## 9. One-time SITL configuration
 
 Start `make px4_sitl gazebo` once and in the `pxh>` shell:
 
@@ -144,7 +160,7 @@ uxrce_dds_client status         # pxh> — must say 'running' / connected
 param show COM_RCL_EXCEPT       # must print 4
 ```
 
-## 9. Run the simulation (3 terminals)
+## 10. Run the simulation (3 terminals)
 
 | Terminal | Command |
 |----------|---------|
@@ -170,7 +186,7 @@ or all at once: `./scripts/run_all.sh`
 In Gazebo you will see the quad take off, fly to the south-west corner, then
 pace the oval continuously.
 
-## 10. Control and verify live
+## 11. Control and verify live
 
 ```bash
 ros2 topic list                        # /fmu/in/... and /fmu/out/... + pacer topics
@@ -185,7 +201,7 @@ Stop pacing: CTRL-C on terminal 3 → PX4 detects OFFBOARD stream loss and
 engages its configured failsafe (hold/land). For a clean stop use the land
 service first. QGroundControl (optional) auto-connects to SITL on UDP 14550.
 
-## 11. Parameters (`config/track_params.yaml`)
+## 12. Parameters (`config/track_params.yaml`)
 
 | Parameter          | Default | Meaning                                    |
 |--------------------|---------|--------------------------------------------|
@@ -200,7 +216,7 @@ service first. QGroundControl (optional) auto-connects to SITL on UDP 14550.
 | `loop_rate`        | 50.0    | OFFBOARD setpoint rate [Hz]                |
 | `start_delay`      | 12.0    | wait before OFFBOARD request [s]           |
 
-## 12. Roadmap hooks (Phase 2+)
+## 13. Roadmap hooks (Phase 2+)
 
 - **Programmable lap times** → already live: `ros2 param set ... target_lap_time`
 - **Consistent speed control** → add curvature-aware speed profile in
@@ -211,7 +227,7 @@ service first. QGroundControl (optional) auto-connects to SITL on UDP 14550.
   (rqt panel or small web dashboard)
 - **Performance reports** → CSV/graph generator on top of the recorded bag
 
-## 13. Troubleshooting
+## 14. Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
@@ -223,17 +239,18 @@ service first. QGroundControl (optional) auto-connects to SITL on UDP 14550.
 | `make px4_sitl gazebo_track` unknown target | Use `--patch-empty-world` (step 7) |
 | Lap times drift under heavy CPU | Gazebo real-time factor < 1; close other apps; Phase 2 will add sim-time timing |
 
-## 14. Repository layout
+## 15. Repository layout
 
 ```
 track_pacer_ws/
 ├── README.md                        ← this file
 ├── scripts/
 │   ├── install_prereqs.sh           ← builds Micro-XRCE-DDS-Agent
+│   ├── fastdds_udp_only.xml         ← DDS hardening profile (used by run_all.sh)
 │   ├── gen_track_model.py           ← paints the 400 m oval in Gazebo
-│   └── run_all.sh                   ← one-shot demo launcher
+│   └── run_all.sh                   ← one-shot demo launcher (with preflight checks)
 └── src/
-    ├── px4_msgs/                    ← git clone -b release/1.14 (step 6)
+    ├── px4_msgs/                    ← PX4 v1.14 message definitions (already included)
     └── track_pacer/
         ├── CMakeLists.txt
         ├── package.xml
@@ -247,7 +264,7 @@ track_pacer_ws/
             └── pacer_node.cpp       ← offboard state machine + lap telemetry
 ```
 
-## 15. License
+## 16. License
 
 MIT for everything in this repository. PX4, Gazebo and ROS 2 keep their own
 licenses.

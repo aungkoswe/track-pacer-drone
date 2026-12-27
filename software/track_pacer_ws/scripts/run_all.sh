@@ -14,6 +14,39 @@ set -o pipefail
 PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot}"
 WS_DIR="${WS_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
+# ---- Beginner preflight checks ------------------------------------------
+# Say exactly what is missing and which Installation Manual STEP fixes it,
+# instead of a confusing bash error halfway through the startup.
+fail() {
+  echo ""
+  echo "============================================================"
+  echo "  NOT READY TO FLY YET"
+  echo "  Problem : $1"
+  echo "  Fix     : $2"
+  echo "============================================================"
+  exit 1
+}
+
+command -v ros2 >/dev/null 2>&1 || fail \
+  "ROS 2 (the 'ros2' command) is not installed." \
+  "Do Installation Manual STEP 1 (Install ROS 2). Then open a NEW terminal and run this script again."
+
+[[ -f /opt/ros/humble/setup.bash ]] || fail \
+  "ROS 2 Humble is installed but this terminal cannot see it." \
+  "Run:   source /opt/ros/humble/setup.bash   (or simply open a new terminal) and try again."
+
+[[ -d "${PX4_DIR}" && -f "${PX4_DIR}/Makefile" ]] || fail \
+  "PX4-Autopilot not found at: ${PX4_DIR}" \
+  "Do Installation Manual STEP 2 (Install PX4 and Gazebo), or point this script at your PX4 folder:   PX4_DIR=/path/to/PX4-Autopilot ./scripts/run_all.sh"
+
+command -v MicroXRCEAgent >/dev/null 2>&1 || fail \
+  "MicroXRCEAgent (the translator) is not installed." \
+  "Do Installation Manual STEP 3:   cd ${WS_DIR} && ./scripts/install_prereqs.sh"
+
+[[ -f "${WS_DIR}/install/setup.bash" ]] || fail \
+  "This workspace has not been built yet (there is no install/ folder)." \
+  "Do Installation Manual STEP 4 (Get the project and build it):   cd ${WS_DIR} && colcon build --symlink-install"
+
 # Start clean: kill any leftovers from a previous run so exactly ONE agent
 # and ONE pacer node exist.  (Leftover nodes caused the phantom
 # "Armed by internal command / Takeoff detected" seen before the real node.)
@@ -23,7 +56,7 @@ sleep 1
 
 for f in /opt/ros/humble/setup.bash "$WS_DIR/install/setup.bash"; do
   # shellcheck disable=SC1090
-  source "$f" || { echo "missing: $f (build the workspace first)"; exit 1; }
+  source "$f" || { echo "missing: $f (run the preflight checks above - see Installation Manual)"; exit 1; }
 done
 
 # Reset the ros2 CLI daemon so a wedged daemon from an earlier session cannot

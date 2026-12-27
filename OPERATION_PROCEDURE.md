@@ -3,6 +3,11 @@
 A one-page version of the Operation Manual. If anything here is unclear,
 open **Operation_Manual.pdf** - the same steps are explained with pictures.
 
+> **First time on this project?** Do the three "get the code" commands in
+> **Step 0 of the README**, then the one-time install in
+> **Installation_Manual.pdf** (7 steps). After that, this checklist is all
+> you need for every flight.
+
 ---
 
 ## Before every session (one-time setup was done in installation)
