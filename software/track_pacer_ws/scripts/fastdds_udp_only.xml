@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Force Fast DDS (ROS 2 Humble default RMW) to use UDP ONLY.
+
+     Why: Fast DDS also enables a Shared-Memory (SHM) transport for
+     participants on the same machine. Inside VirtualBox, SHM wedges when
+     ROS 2 CLI tools (ros2 topic hz / echo, ros2 param set, ...) are started
+     and Ctrl-C'd in a second terminal while the pacer node is streaming
+     offboard setpoints. The stall hits the MicroXRCEAgent too, PX4 stops
+     seeing setpoints for > 0.5 s, and the offboard-loss failsafe kicks the
+     drone out of OFFBOARD ("Failsafe activated / OFFBOARD lost" bursts).
+
+     Apply to EVERY terminal that runs a ROS 2 process on this machine:
+       export FASTRTPS_DEFAULT_PROFILES_FILE=~/track_pacer_ws/scripts/fastdds_udp_only.xml
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors>
+        <transport_descriptor>
+            <transport_id>udp_v4_transport</transport_id>
+            <!-- IMPORTANT: the tag MUST be <type>, not <transport_type>.
+                 fastrtps 2.6.x (ROS 2 Humble) reads the transport kind from
+                 an element literally named "type" (XMLParserCommon.cpp:
+                 const char* TYPE = "type"; XMLParser::parseXMLTransportData
+                 errors out with "Not found 'type' attribute" otherwise).
+                 With <transport_type> the whole profile is rejected and Fast
+                 DDS silently falls back to UDP+SHM defaults. -->
+            <type>UDPv4</type>
+        </transport_descriptor>
+    </transport_descriptors>
+
+    <participant profile_name="udp_only_profile" is_default_profile="true">
+        <rtps>
+            <userTransports>
+                <transport_id>udp_v4_transport</transport_id>
+            </userTransports>
+            <useBuiltinTransports>false</useBuiltinTransports>
+        </rtps>
+    </participant>
+</profiles>

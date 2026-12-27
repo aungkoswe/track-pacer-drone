@@ -1,0 +1,21 @@
+# Phase 1 defaults: standard IAAF lane-1 400 m oval.
+#   lap length = 2*84.39 + 2*pi*(36.50+0.30) = 400.00 m
+pacer_node:
+  ros__parameters:
+    # ---- track geometry (metres) ----
+    straight_length: 84.39     # IAAF straightaway
+    curve_radius: 36.50        # curb-side curve radius
+    lane_offset: 0.30          # lane-1 measurement offset (-> R = 36.80 m)
+
+    # ---- mission ----
+    target_lap_time: 60.0      # seconds per 400 m lap (Phase 2 hook: live-adjustable)
+    laps: 0                    # 0 = pace continuously until told to land
+    altitude: 5.0              # flight altitude above ground [m]
+    clockwise: false           # standard races run counter-clockwise
+    max_speed: 18.0            # safety clamp on the derived speed [m/s]
+
+    # ---- control loop ----
+    loop_rate: 50.0            # offboard setpoint stream rate [Hz]
+    start_delay: 12.0          # seconds to wait before requesting OFFBOARD
+    fly_to_start_speed: 8.0    # reserved: transit cruise speed [m/s]
+
